@@ -3,6 +3,7 @@
  * daftar laporan, folder per template, panel admin. Semua teks dari server ditampilkan sebagai teks (bukan HTML). */
 (function () {
   'use strict';
+  var APP_VERSION = '1.4.0';
   var CFG = window.EASYRHK_CONFIG || {};
   var KIND = window.EASYRHK_KIND === 'harian' ? 'harian' : 'rhk';   // halaman ini: laporan RHK (index.html) atau laporan harian (harian.html)
   var SCOPE = 'https://www.googleapis.com/auth/drive.file';
@@ -235,7 +236,7 @@
   function showMsg(box, text, ok) { box.className = 'erhk-msg ' + (ok ? 'ok' : 'err'); box.textContent = text; }
   function field(label, type, id, ph, extra) { return [h('label', { for: id }, label), h('input', Object.assign({ id: id, type: type, placeholder: ph || '', autocomplete: type === 'password' ? 'current-password' : 'off' }, extra || {}))]; }
   function val(id) { return $e(id).value; }
-  function btn(txt, cls, fn) { var b = h('button', { class: cls || '', type: 'button' }, txt); b.addEventListener('click', function () { b.disabled = true; Promise.resolve().then(fn).catch(function () {}).then(function () { b.disabled = false; }); }); return b; }
+  function btn(txt, cls, fn) { var b = h('button', { class: cls || '', type: 'button' }, txt); b.addEventListener('click', function () { b.disabled = true; Promise.resolve().then(fn).catch(function (e) { try { console.error("EasyRHK tombol:", e && (e.stack || e.message || e)); } catch (x) {} }).then(function () { b.disabled = false; }); }); return b; }
 
   /* ---------- logo & merek ---------- */
   var LOGO_INNER = "<defs><linearGradient id=\"g1@@\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#1d3f9e\"/><stop offset=\"1\" stop-color=\"#0891b2\"/></linearGradient><linearGradient id=\"g2@@\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fb923c\"/><stop offset=\"1\" stop-color=\"#ea580c\"/></linearGradient><clipPath id=\"cp@@\"><rect width=\"120\" height=\"120\" rx=\"28\"/></clipPath><filter id=\"sh@@\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"150%\"><feDropShadow dx=\"0\" dy=\"3\" stdDeviation=\"3\" flood-color=\"#0b1f4d\" flood-opacity=\".28\"/></filter></defs><rect width=\"120\" height=\"120\" rx=\"28\" fill=\"url(#g1@@)\"/><g clip-path=\"url(#cp@@)\"><circle cx=\"104\" cy=\"14\" r=\"34\" fill=\"#fff\" opacity=\".07\"/><circle cx=\"10\" cy=\"112\" r=\"30\" fill=\"#fff\" opacity=\".06\"/></g><!-- lembar laporan dengan sudut terlipat --><g filter=\"url(#sh@@)\"><path d=\"M30 20h37l23 23v53a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6z\" fill=\"#fff\"/></g><path d=\"M67 20l23 23H73a6 6 0 0 1-6-6z\" fill=\"#bfdbfe\"/><!-- hati = pendampingan / kepedulian --><path d=\"M46 52.5c-5-3.6-9.5-7-9.5-11.2a5.4 5.4 0 0 1 9.5-3.5 5.4 5.4 0 0 1 9.5 3.5c0 4.2-4.5 7.6-9.5 11.2z\" fill=\"#0891b2\"/><!-- baris laporan --><rect x=\"33\" y=\"62\" width=\"40\" height=\"5\" rx=\"2.5\" fill=\"#c7d2e4\"/><rect x=\"33\" y=\"73\" width=\"30\" height=\"5\" rx=\"2.5\" fill=\"#dbe3f1\"/><rect x=\"33\" y=\"84\" width=\"22\" height=\"5\" rx=\"2.5\" fill=\"#dbe3f1\"/><!-- lencana centang = laporan selesai --><g filter=\"url(#sh@@)\"><circle cx=\"85\" cy=\"86\" r=\"19\" fill=\"url(#g2@@)\"/></g><circle cx=\"85\" cy=\"86\" r=\"19\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3.5\"/><path d=\"M76 86.500l6.500 6.500L95 79.5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>";
@@ -262,6 +263,10 @@
     forgot: ['Atur ulang password', 'Kode reset dikirim ke email yang terdaftar.'], otp: ['Verifikasi email', 'Masukkan 6 digit kode yang dikirim ke email Anda.'], resetotp: ['Password baru', 'Masukkan kode dari email dan password baru Anda.'] };
 
   /* ---------- layar masuk / daftar ---------- */
+  /** Baris kecil: versi aplikasi + tautan panduan dan privasi (berkas ada di folder yang sama dengan halaman). */
+  function footLinks() {
+    return h('p', { class: 's erhk-foot' }, 'EasyRHK v' + APP_VERSION + ' · ', h('a', { href: 'panduan.html', target: '_blank', rel: 'noopener' }, 'Panduan'), ' · ', h('a', { href: 'privasi.html', target: '_blank', rel: 'noopener' }, 'Privasi'));
+  }
   function authScreen() {
     var box = $e('erhkAuth'); if (box) box.remove();
     var card = h('div', { class: 'erhk-card' }), wrap = h('div', { id: 'erhkAuth' }, heroPanel(), h('div', { class: 'erhk-formwrap' }, card));
@@ -292,10 +297,14 @@
            h('div', { class: 'row' }, btn('Daftar & kirim kode OTP', '', function () {
             if (val('a_pw') !== val('a_pw2')) return showMsg(m, 'Ulangi password tidak sama.', false);
             return api('register', { nip: val('a_nip').trim(), nik: val('a_nik').trim(), email: val('a_em').trim(), password: val('a_pw'), token: undefined })
-              .then(function (d) { pendingNip = val('a_nip').trim(); tab = 'otp'; draw(d.message, true); }, function (e) { showMsg(m, e.message, false); });
+              .then(function (d) {
+                pendingNip = val('a_nip').trim(); tab = 'otp';
+                if (d.emailSent === false) draw(d.message + ' Pendaftaran Anda sudah tersimpan: klik "Kirim ulang kode" nanti, atau minta admin mengaktifkan akun.', false);
+                else draw(d.message, true);
+              }, function (e) { showMsg(m, e.message, false); });
           }))]);
       } else if (tab === 'otp') {
-        ctl = [].concat([h('h3', {}, 'Verifikasi email')], field('Kode OTP (6 digit) dari email', 'text', 'a_otp', '', { inputmode: 'numeric', maxlength: 6 }),
+        ctl = [].concat([h('h3', {}, 'Verifikasi email'), h('p', { class: 's' }, 'Email belum masuk? Periksa folder Spam/Promosi, tunggu 1 menit, lalu klik "Kirim ulang kode". Jika tetap gagal, hubungi admin untuk aktivasi manual.')], field('Kode OTP (6 digit) dari email', 'text', 'a_otp', '', { inputmode: 'numeric', maxlength: 6 }),
           [h('div', { class: 'row' }, btn('Verifikasi', '', function () {
             return api('verifyRegistration', { nip: pendingNip, otp: val('a_otp').trim(), token: undefined }).then(function (d) { tab = 'login'; draw(d.message, true); }, function (e) { showMsg(m, e.message, false); });
           }), btn('Kirim ulang kode', 'g', function () { return api('resendOtp', { nip: pendingNip, token: undefined }).then(function (d) { showMsg(m, d.message, true); }, function (e) { showMsg(m, e.message, false); }); }),
@@ -312,6 +321,7 @@
           }), btn('Kembali', 'g', function () { tab = 'login'; draw(); }))]);
       }
       ctl.forEach(function (c) { card.appendChild(c); }); card.appendChild(m);
+      card.appendChild(footLinks());
       if (msg) showMsg(m, msg, ok);
       var first = card.querySelector('input'); if (first) first.focus();
     }
@@ -540,7 +550,7 @@
   function openAccount() {
     var m = msgBox(), u = E.session.user;
     var mod = modal([h('button', { class: 'erhk-x', onclick: function () { mod.remove(); } }, '×'), h('h2', {}, 'Akun saya'),
-      h('p', { class: 's' }, 'NIP ' + u.nip + ' · ' + u.email + ' · NIK ****' + u.nikLast4),
+      h('p', { class: 's' }, 'NIP ' + u.nip + ' · ' + u.email + ' · NIK ****' + u.nikLast4), footLinks(),
       h('h3', {}, 'Ganti password')].concat(field('Password lama', 'password', 'c_old', ''), field('Password baru', 'password', 'c_new', ''),
       [h('div', { class: 'row' }, btn('Ganti password', '', function () {
         return api('changePassword', { oldPassword: val('c_old'), newPassword: val('c_new') }).then(function (d) { showMsg(m, d.message, true); }, function (e) { showMsg(m, e.message, false); });
@@ -552,18 +562,43 @@
     var body = h('div', {}), m = msgBox();
     var mod = modal([h('button', { class: 'erhk-x', onclick: function () { mod.remove(); } }, '×'), h('h2', {}, 'Dashboard Admin'),
       h('p', { class: 's' }, 'Admin tidak dapat melihat password, OTP, NIK lengkap, maupun isi laporan. Setiap tindakan admin dicatat di audit log.'),
-      h('div', { class: 'row' }, btn('Pengguna', 'g', users), btn('Audit log', 'g', audit)), body, m], true);
+      h('div', { class: 'row' }, btn('Pengguna', 'g', users), btn('Statistik & kesehatan', 'g', stats), btn('Audit log', 'g', audit)), body, m], true);
     function users() {
       return api('adminListUsers').then(function (d) {
         var t = h('table', {}, h('tr', {}, h('th', {}, 'NIP'), h('th', {}, 'Email'), h('th', {}, 'Status'), h('th', {}, 'Laporan'), h('th', {}, 'Login terakhir'), h('th', {}, '')));
         d.users.forEach(function (u) {
           t.appendChild(h('tr', {}, h('td', {}, u.nip), h('td', {}, u.email), h('td', {}, u.status), h('td', {}, String(u.reports)), h('td', {}, u.lastLogin ? fmtDate(u.lastLogin) : '-'),
-            h('td', {}, (u.status === 'active' || u.status === 'disabled') && u.userId !== E.session.user.userId ? btn(u.status === 'active' ? 'Nonaktifkan' : 'Aktifkan', u.status === 'active' ? 'd' : '', function () {
+            h('td', {}, (u.status === 'pending_email' || u.status === 'pending_approval') ? btn('Aktifkan manual', '', function () {
+              var why = prompt('Alasan aktivasi manual (wajib, dicatat di audit log). Contoh: "email OTP tidak masuk":', ''); if (why === null) return Promise.resolve();
+              if (String(why).trim().length < 3) { showMsg(m, 'Alasan wajib diisi.', false); return Promise.resolve(); }
+              return api('adminActivate', { userId: u.userId, reason: why }).then(function () { showMsg(m, 'Akun diaktifkan.', true); return users(); }, function (e) { showMsg(m, e.message, false); });
+            }) : (u.status === 'active' || u.status === 'disabled') && u.userId !== E.session.user.userId ? btn(u.status === 'active' ? 'Nonaktifkan' : 'Aktifkan', u.status === 'active' ? 'd' : '', function () {
               var why = prompt('Alasan (dicatat di audit log):', ''); if (why === null) return Promise.resolve();
               return api('adminSetStatus', { userId: u.userId, status: u.status === 'active' ? 'disabled' : 'active', reason: why }).then(users, function (e) { showMsg(m, e.message, false); });
             }) : '')));
         });
         body.innerHTML = ''; body.appendChild(t);
+      }, function (e) { showMsg(m, e.message, false); });
+    }
+    function stats() {
+      return api('adminStats').then(function (d) {
+        var warn = [], info = [];
+        if (d.emailQuota !== null && d.emailQuota < 20) warn.push('Sisa kuota email hari ini tinggal ' + d.emailQuota + '. Kode OTP tidak akan terkirim jika habis.');
+        if (!d.lastBackup) warn.push('Cadangan database belum pernah berjalan. Jalankan fungsi pasangPemicu di editor Apps Script.');
+        else if (Date.now() - new Date(d.lastBackup).getTime() > 10 * 86400000) warn.push('Cadangan terakhir lebih dari 10 hari lalu (' + fmtDate(d.lastBackup) + '). Periksa pemicu di Apps Script.');
+        if (!d.requireApproval && !d.allowlistOn) warn.push('Siapa pun dengan email aktif bisa membuat akun. Pertimbangkan REQUIRE_APPROVAL=true atau sheet "allowlist" berisi NIP peserta.');
+        if (d.version !== APP_VERSION) info.push('Versi server (' + d.version + ') berbeda dari versi halaman (' + APP_VERSION + '). Pastikan keduanya sudah diperbarui.');
+        var rows = [['Versi server', d.version], ['Versi halaman', APP_VERSION], ['Jumlah akun', String(d.users)],
+          ['Akun per status', Object.keys(d.byStatus).map(function (k) { return k + ': ' + d.byStatus[k]; }).join(', ') || '-'],
+          ['Sisa kuota email hari ini', d.emailQuota === null ? 'tidak diketahui' : String(d.emailQuota)],
+          ['Persetujuan admin (REQUIRE_APPROVAL)', d.requireApproval ? 'menyala' : 'mati'],
+          ['Daftar NIP (allowlist)', d.allowlistOn ? 'menyala (' + d.allowlistCount + ' NIP)' : 'mati'],
+          ['AI bersama', d.aiShared ? 'aktif' : 'belum diaktifkan'], ['Cadangan terakhir', d.lastBackup ? fmtDate(d.lastBackup) : 'belum ada']];
+        var t = h('table', {}); rows.forEach(function (r) { t.appendChild(h('tr', {}, h('th', {}, r[0]), h('td', {}, r[1]))); });
+        body.innerHTML = '';
+        warn.forEach(function (w) { body.appendChild(h('div', { class: 'erhk-msg err' }, '⚠ ' + w)); });
+        info.forEach(function (w) { body.appendChild(h('div', { class: 'erhk-msg' }, 'ℹ ' + w)); });
+        body.appendChild(t);
       }, function (e) { showMsg(m, e.message, false); });
     }
     function audit() {
@@ -923,13 +958,13 @@
   function gemKey() { return lsGet(uk('gemkey')) || ''; }
   function gemModel() { return lsGet(uk('gemmodel')) || 'gemini-flash-latest'; }
   /** Menjalankan "Buat prompt AI" bawaan template tetapi menangkap isi prompt-nya, tanpa membuka ChatGPT. */
-  function capturePrompt() {
+  function capturePrompt(fn) {
     var got = null, oo = window.open, oe = document.execCommand, cb = navigator.clipboard, own = false;
     window.open = function () { return null; };
     document.execCommand = function (c) { if (c === 'copy' && document.activeElement && document.activeElement.tagName === 'TEXTAREA') got = document.activeElement.value; return false; };
     if (cb) { try { cb.writeText = function (t) { if (got == null) got = t; return new Promise(function () {}); }; own = true; } catch (e) {} }
-    try { window.buatPromptAI(); } finally { window.open = oo; document.execCommand = oe; if (cb && own) { try { delete cb.writeText; } catch (e) {} } var t = $e('toast'); if (t) t.style.display = 'none'; }
-    return got;
+    try { (fn || window.buatPromptAI)(); } finally { window.open = oo; document.execCommand = oe; if (cb && own) { try { delete cb.writeText; } catch (e) {} } var t = $e('toast'); if (t) t.style.display = 'none'; }
+    return fixPromptRhk6(got);
   }
   function geminiDirect(prompt) {
     return fetch(GEM + encodeURIComponent(gemModel()) + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gemKey() },
@@ -951,12 +986,13 @@
     var m = msgBox(), inp = h('input', { id: 'ai_key', type: 'password', placeholder: 'Tempel kunci dari Google AI Studio', autocomplete: 'off' }), md = h('input', { id: 'ai_model', type: 'text', placeholder: 'Model (boleh dikosongkan)', value: lsGet(uk('gemmodel')) || '' });
     if (gemKey()) inp.value = '••••••••••••••••';
     var box = h('div', {},
+      h('p', { class: 's erhk-warn' }, 'Privasi: teks kegiatan yang Anda tulis dikirim ke layanan Google Gemini. Tulis anak dengan INISIAL; jangan memuat nama lengkap, alamat, nomor identitas, atau diagnosis/kondisi kesehatan.'),
       h('p', { class: 's' }, 'Dengan kunci ini, tombol "Buat dengan AI" bekerja langsung di halaman dan memakai kuota gratis Google milik Anda sendiri. Kunci hanya disimpan di browser ini, tidak dikirim ke server EasyRHK.'),
       h('p', { class: 's' }, '1) Buka ', h('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener' }, 'aistudio.google.com/apikey'), ' dan masuk dengan akun Google. 2) Klik "Create API key". 3) Salin kuncinya, tempel di bawah.'),
       inp, md, h('div', { class: 'row' },
         btn('Simpan kunci', '', function () {
           var v = inp.value.trim(); if (!v || /^•+$/.test(v)) { showMsg(m, gemKey() ? 'Kunci sudah tersimpan.' : 'Tempel kuncinya dulu.', !!gemKey()); return Promise.resolve(); }
-          if (!/^[A-Za-z0-9_\-]{20,80}$/.test(v)) { showMsg(m, 'Bentuk kunci tidak dikenali. Salin ulang seluruh kunci dari AI Studio.', false); return Promise.resolve(); }
+          if (!/^[A-Za-z0-9_.\-]{20,100}$/.test(v)) { showMsg(m, 'Bentuk kunci tidak dikenali. Salin ulang seluruh kunci dari AI Studio.', false); return Promise.resolve(); }
           lsSet(uk('gemkey'), v); lsSet(uk('gemmodel'), md.value.trim()); inp.value = '••••••••••••••••'; showMsg(m, 'Kunci tersimpan di browser ini ✓', true);
           if (after) after(); return Promise.resolve();
         }),
@@ -968,10 +1004,17 @@
       h('p', { class: 's' }, E.aiShared === false || !E.session ? 'Fitur ini perlu kunci Gemini gratis milik Anda.' : 'Pengelola belum mengaktifkan AI bersama, jadi pakai kunci Gemini gratis milik Anda.'),
       aiKeyBox(function () { mod.remove(); aiLangsung(); })]);
   }
+  /** Pemberitahuan privasi sekali per sesi tab sebelum teks dikirim ke Google Gemini. */
+  function aiNotice() {
+    if (ssGet('easyrhk_ai_notice') === '1') return true;
+    var okk = confirm('Privasi AI\n\nTeks kegiatan yang Anda tulis akan DIKIRIM ke layanan Google Gemini untuk disusun.\n\n• Tulis anak dengan INISIAL, bukan nama lengkap.\n• Jangan menulis alamat, nomor identitas, atau diagnosis/kondisi kesehatan.\n\nLanjutkan?');
+    if (okk) ssSet('easyrhk_ai_notice', '1'); return okk;
+  }
   function aiLangsung() {
     var useOwn = !!gemKey(), useShared = !useOwn && !!E.aiShared && !!E.session && !E.local;
     if (!useOwn && !useShared) { aiIntro(); return; }
     var prompt = capturePrompt(); if (!prompt) return;   // template sudah menampilkan peringatan bila kegiatan kosong
+    if (!aiNotice()) return;
     var b = $e('erhkAiBtn'), old = b ? b.textContent : ''; if (b) { b.disabled = true; b.textContent = '⏳ AI sedang menyusun…'; }
     status('AI sedang menyusun…', '');
     (useOwn ? geminiDirect(prompt) : api('aiGenerate', { prompt: prompt }).then(function (d) { return d.text; })).then(function (text) {
@@ -979,8 +1022,102 @@
     }, function (e) { status('', ''); alert((e && e.message) || 'AI gagal. Coba lagi.'); }).then(function () { if (b) { b.disabled = false; b.textContent = old; } });
   }
 
+  /* ---------- RHK 6: Tugas tambahan (Wali Asuh) ---------- */
+  var RHK6 = {
+    keg: 'RHK 6. Tugas tambahan yang melekat pada pelaksanaan tugas pokok sesuai dengan beban kerja Wali Asuh',
+    grup: { kode: 'RHK 6', judul: 'Tugas tambahan yang melekat pada pelaksanaan tugas pokok sesuai dengan beban kerja Wali Asuh', fokus: 'Penugasan kedinasan di luar pendampingan rutin',
+      tip: 'Digunakan untuk penugasan kedinasan atau kegiatan di luar pendampingan rutin peserta didik, misalnya pelatihan, rapat, atau tugas dari pimpinan. Cantumkan dasar penugasan (surat tugas atau perintah pimpinan) dan hanya yang benar-benar dilakukan.',
+      items: [
+        { judul: 'Pelatihan, bimbingan teknis, atau rapat', teks: 'Mengikuti [nama kegiatan] sebagai bagian dari penugasan dan peningkatan kompetensi dalam pelaksanaan tugas Wali Asuh.' },
+        { judul: 'Mendampingi kegiatan sekolah di luar jam asuh', teks: 'Melaksanakan pendampingan atau pengamanan pada kegiatan [nama kegiatan] sesuai penugasan pimpinan.' },
+        { judul: 'Penugasan kedinasan dari pimpinan', teks: 'Melaksanakan penugasan dari pimpinan berupa [uraian tugas] dan melaporkan pelaksanaannya.' },
+        { judul: 'Administrasi dan pelaporan', teks: 'Menyusun atau melengkapi [dokumen/data/laporan] sebagai bagian dari penugasan.' },
+        { judul: 'Penerimaan tamu atau kunjungan', teks: 'Membantu pelaksanaan [kegiatan] yang berkaitan dengan kunjungan atau tamu sekolah sesuai penugasan.' }] },
+    nar: {
+      judul: 'LAPORAN TUGAS TAMBAHAN YANG MELEKAT PADA PELAKSANAAN TUGAS POKOK SESUAI DENGAN BEBAN KERJA WALI ASUH',
+      gambaran: 'Selain pendampingan rutin peserta didik, Wali Asuh dapat menerima penugasan tambahan dari pimpinan dan melaksanakan kegiatan kedinasan yang berkaitan dengan tugas pokok serta kebutuhan Sekolah Rakyat. Pelaksanaan tugas tambahan disesuaikan dengan dasar penugasan, waktu, dan beban kerja pada saat kegiatan berlangsung.',
+      maksud: 'Kegiatan ini dimaksudkan untuk mendokumentasikan pelaksanaan tugas tambahan yang diberikan kepada Wali Asuh. Tujuannya adalah memastikan penugasan terlaksana sesuai ketentuan, mendukung kelancaran kegiatan sekolah, dan dapat dipertanggungjawabkan.',
+      ruang: 'Ruang lingkup meliputi penerimaan penugasan, persiapan, pelaksanaan kegiatan [sebutkan jenis tugas], serta pelaporan hasil kepada pimpinan sesuai kegiatan yang dilaksanakan.',
+      kegiatan: 'Wali Asuh melaksanakan tugas tambahan berupa [sebutkan kegiatan] berdasarkan [surat tugas/arahan pimpinan, sebutkan nomor atau tanggal jika ada] pada [hari/tanggal] pukul [..] s.d. [..] WIB di [tempat]. Pelaksanaan meliputi [uraikan tindakan yang benar-benar dilakukan] serta [koordinasi atau pelaporan kepada pihak terkait apabila dilakukan].',
+      hasil: 'Tugas tambahan telah dilaksanakan melalui [sebutkan kegiatan]. Hasil yang dapat dibuktikan yaitu [uraikan keluaran nyata, misalnya kegiatan terlaksana, dokumen tersusun, atau materi diikuti]. Kendala atau tindak lanjut: [isi jika ada, hapus jika tidak ada].',
+      kesimpulan: 'Secara keseluruhan, tugas tambahan berupa [sebutkan kegiatan] telah dilaksanakan sesuai penugasan. Pelaksanaan tugas ini menjadi bagian dari dukungan Wali Asuh terhadap kegiatan Sekolah Rakyat di luar pendampingan rutin.',
+      ket: 'Pelaksanaan tugas tambahan Wali Asuh berupa [nama kegiatan] pada [hari/tanggal], sebagaimana tampak pada dokumentasi.' },
+    fokusAI: 'Catat dasar penugasan (surat tugas atau perintah pimpinan) hanya jika diberikan, jenis tugas, waktu dan tempat, tindakan yang benar-benar dilakukan, serta keluaran nyata. Jangan mengarang nomor surat, tanggal, atau hasil.',
+    panduan: ['Tugas kedinasan atau di luar pendampingan rutin', 'RHK 6']
+  };
+  /** Menambahkan RHK 6 ke sebuah template jabatan Wali Asuh. Hanya MENAMBAH; tidak mengubah isi yang sudah ada. */
+  function addRhk6(tpl) {
+    if (!tpl || typeof tpl !== 'object') return false; var ch = false;
+    if (Array.isArray(tpl.keg) && !tpl.keg.some(function (k) { return String(k).indexOf('RHK 6.') === 0; })) { tpl.keg.push(RHK6.keg); ch = true; }
+    if (Array.isArray(tpl.rhk) && !tpl.rhk.some(function (g) { return g && g.kode === 'RHK 6'; })) { tpl.rhk.push(JSON.parse(JSON.stringify(RHK6.grup))); ch = true; }
+    if (tpl.nar && typeof tpl.nar === 'object') Object.keys(RHK6.nar).forEach(function (f) {
+      if (Array.isArray(tpl.nar[f]) && !tpl.nar[f].some(function (x) { return x && x.l === 'RHK 6'; })) { tpl.nar[f].push({ l: 'RHK 6', t: RHK6.nar[f] }); ch = true; }
+    });
+    return ch;
+  }
+  /** Pengguna lama: tambahkan RHK 6 satu kali saja (bendera S.rhk6), agar RHK 6 yang sengaja dihapus tidak muncul lagi. */
+  function migrateRhk6() {
+    if (KIND !== 'rhk' || !S || S.rhk6 === 1) return false;
+    S.rhk6 = 1; var ch = false;
+    if (S.roleTpls && S.roleTpls.waliAsuh) ch = addRhk6(S.roleTpls.waliAsuh);
+    if (S.role === 'waliAsuh' && S.tpl && S.tpl !== (S.roleTpls || {}).waliAsuh) ch = addRhk6(S.tpl) || ch;
+    return ch;
+  }
+  /** Petunjuk AI khusus RHK 6 (menggantikan kalimat bawaan template untuk RHK yang tidak dikenalnya). */
+  function fixPromptRhk6(p) {
+    if (p == null || !S || S.rhk !== 'RHK 6') return p;
+    return p.replace('Fokus pengisian khusus RHK: Sesuaikan uraian dengan kegiatan yang benar-benar dilakukan dan RHK jabatan.', 'Fokus pengisian khusus RHK: ' + RHK6.fokusAI)
+            .replace('Pastikan isi sesuai RHK jabatan yang dipilih dan jangan mencampurkan tugas jabatan lain.', 'Pastikan isi sesuai tugas tambahan yang diberikan dan tidak mengarang dasar penugasan.');
+  }
+
   /* ---------- kait ke v17 ---------- */
+  /** Memberi tahu bila ada versi baru di server (berkas version.json). Diam saja bila berkasnya tidak ada / tidak bisa dibaca. */
+  function cmpVer(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < 3; i++) { var d = (a[i] || 0) - (b[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
+  function checkUpdate() {
+    if (!window.fetch || $e('erhkUpd')) return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var v = j && (j.version || j.v); if (!v || !/^\d+\.\d+\.\d+$/.test(v) || cmpVer(v, APP_VERSION) <= 0 || $e('erhkUpd')) return;
+      document.body.appendChild(h('div', { id: 'erhkUpd', class: 'erhk-upd' }, 'Ada versi baru EasyRHK (' + v + '). Simpan pekerjaan Anda, lalu ',
+        h('button', { type: 'button', onclick: function () { location.reload(); } }, 'muat ulang'), h('button', { type: 'button', class: 'x', title: 'Tutup', onclick: function () { var x = $e('erhkUpd'); if (x) x.remove(); } }, '×')));
+    }).catch(function () {});
+  }
+
+  /** Laporan harian: kumpulan uraian per tanggal untuk ditempel ke eKinerja. Hanya memakai teks yang sudah Anda tulis di kolom Rincian. */
+  function ringkasKalimat(t, max) {
+    t = String(t || '').replace(/\s+/g, ' ').trim(); if (!max || t.length <= max) return { text: t, cut: false };
+    var sent = t.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [t], out = '';
+    for (var i = 0; i < sent.length; i++) { if ((out + sent[i]).trim().length > max) break; out += sent[i]; }
+    out = out.trim(); if (out) return { text: out, cut: true };
+    var w = t.slice(0, max - 1), sp = w.lastIndexOf(' '); return { text: (sp > 20 ? w.slice(0, sp) : w).replace(/[,;:\s]+$/, '') + '…', cut: true };
+  }
+  function tglId(ds) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ds || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (ds || ''); }
+  function salinTeks(t) {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return legacyCopy(t); }); } catch (e) {}
+    return Promise.resolve(legacyCopy(t));
+  }
+  function legacyCopy(t) { var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); return ok; }
+  function uraianEkinerja() {
+    var rows = (S.rows || []).filter(function (r) { return String(r.rinc || '').trim(); });
+    var m = msgBox(), list = h('div', { class: 'erhk-ur' }), lim = h('select', { id: 'urLim' }, [['0', 'Tanpa batas (teks lengkap)'], ['250', 'Maks. 250 karakter'], ['500', 'Maks. 500 karakter'], ['1000', 'Maks. 1000 karakter']].map(function (o) { return h('option', { value: o[0] }, o[1]); }));
+    var mod = modal([h('button', { class: 'erhk-x', onclick: function () { mod.remove(); } }, '×'), h('h2', {}, 'Uraian untuk eKinerja'),
+      h('p', { class: 's' }, 'Teks diambil dari kolom Rincian laporan harian Anda, tanpa menambah isi baru. Periksa kembali sebelum menempel ke eKinerja, dan sesuaikan dengan batas karakter di sana.'),
+      h('div', { class: 'row' }, h('label', { for: 'urLim' }, 'Panjang uraian:'), lim, btn('Salin semua', '', function () { return salinTeks(rows.map(line).join('\n\n')).then(function (ok) { showMsg(m, ok ? 'Semua uraian disalin ✓' : 'Gagal menyalin. Salin satu per satu.', ok); }); })), m, list], true);
+    function item(r) { var k = /^RHK\s*\d+/i.exec(r.keg || ''); var u = ringkasKalimat(r.rinc, Number(lim.value)); return { tgl: tglId(r.date), rhk: k ? k[0].toUpperCase().replace(/\s+/, ' ') : '(RHK belum dipilih)', text: u.text, cut: u.cut }; }
+    function line(r) { var i = item(r); return i.tgl + ' — ' + i.rhk + '\n' + i.text; }
+    function draw() {
+      list.innerHTML = '';
+      if (!rows.length) { list.appendChild(h('p', { class: 's' }, 'Belum ada baris yang rinciannya terisi.')); return; }
+      rows.forEach(function (r) {
+        var i = item(r);
+        list.appendChild(h('div', { class: 'ur-i' }, h('div', { class: 'ur-h' }, h('b', {}, i.tgl), ' · ', i.rhk, ' · ', String(i.text.length) + ' karakter' + (i.cut ? ' (diringkas: kalimat awal saja)' : '')),
+          h('div', { class: 'ur-t' }, i.text), btn('Salin', 'g', function () { return salinTeks(i.text).then(function (ok) { showMsg(m, ok ? 'Uraian ' + i.tgl + ' disalin ✓' : 'Gagal menyalin.', ok); }); })));
+      });
+    }
+    lim.addEventListener('change', draw); draw();
+  }
+
   function hook() {
+    checkUpdate(); setInterval(checkUpdate, 30 * 60000);
     var bp = document.querySelector('#bar button[onclick*="buatPromptAI"]');
     if (bp && bp.parentNode) {
       bp.parentNode.insertBefore(h('button', { class: 'b', id: 'erhkAiBtn', type: 'button', onclick: aiLangsung, title: 'AI menyusun isi langsung di halaman ini, tanpa pindah ke ChatGPT' }, '⚡ Buat dengan AI'), bp);
@@ -996,9 +1133,26 @@
     /* Blok tanda tangan: blok tetap di kanan, isinya (tanggal, nama, NIP) rata tengah atau rata kiri.
        Nilai lama (r/c/l) tetap dipakai apa adanya. Laporan lama yang masih "r" (bawaan) dipindah ke "rc" sekali saja. */
     if (KIND === 'harian') {   // laporan harian: perataan tanda tangan sudah ada di templatnya sendiri
+      var aiB = $e('erhkAiBtn');
+      if (aiB && aiB.parentNode) aiB.parentNode.insertBefore(h('button', { class: 'b s', id: 'erhkUrBtn', type: 'button', onclick: uraianEkinerja, title: 'Kumpulan uraian per tanggal untuk ditempel ke eKinerja' }, '📋 Uraian eKinerja'), aiB);
       window.addEventListener('beforeunload', function () { if (E.dirty && E.session) { try { save(); } catch (e) {} } });
       return;
     }
+    /* RHK 6: bagian dari template Wali Asuh. Isinya tidak mengikuti shift, jadi memakai narasi template (bukan narasi per-shift). */
+    try {
+      addRhk6(DEFTPL);
+      if (typeof PANDUAN !== 'undefined' && !PANDUAN.some(function (r) { return r[1] === 'RHK 6'; })) PANDUAN.push(RHK6.panduan.slice());
+      var origShiftNar = window.asuhShiftNarrative;
+      if (typeof origShiftNar === 'function') window.asuhShiftNarrative = function (kode) { return kode === 'RHK 6' ? null : origShiftNar.apply(this, arguments); };
+      var origPrompt = window.buatPromptAI;
+      window.buatPromptAI = function () {
+        if (!S || S.rhk !== 'RHK 6') return origPrompt.apply(this, arguments);
+        var p = fixPromptRhk6(capturePrompt(origPrompt)); if (p == null) return;
+        var box = document.createElement('textarea'); box.value = p; document.body.appendChild(box); box.select(); try { document.execCommand('copy'); } catch (e) {} box.remove();
+        try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(p).catch(function () {}); } catch (e) {}
+        window.open('https://chatgpt.com/', '_blank', 'noopener'); toast('✓ Prompt disalin. Tempel di ChatGPT pada tab baru.', 3000);
+      };
+    } catch (e) {}
     var sel = $e('ttdAl');
     if (sel) { sel.innerHTML = ''; [['rl', 'Blok di kanan · nama & NIP sejajar kiri (disarankan)'], ['rc', 'Blok di kanan · nama & NIP rata tengah'], ['r', 'Rata kanan (bawaan lama)'], ['c', 'Blok di tengah'], ['l', 'Blok di kiri']].forEach(function (o) { sel.appendChild(h('option', { value: o[0] }, o[1])); }); }
     var origTtd = window.ttdHTML;
@@ -1015,8 +1169,10 @@
     };
     var origLoad = window.load;
     function migrateTtd() { if (S && S.ttd && S.ttd.v3 !== 1) { S.ttd.v3 = 1; if (!S.ttd.al || S.ttd.al === 'r' || S.ttd.al === 'rc') { S.ttd.al = 'rl'; return true; } } return false; }
-    window.load = function () { origLoad.apply(this, arguments); migrateTtd(); };
-    if (migrateTtd()) render();
+    window.load = function () { origLoad.apply(this, arguments); migrateTtd(); migrateRhk6(); };
+    var m6 = migrateRhk6(), mt = migrateTtd();
+    if (m6) { try { initRhkSel(); save(); } catch (e) {} }
+    if (m6 || mt) render();
     var origReset = window.resetSemua;
     window.resetSemua = function () { origReset.apply(this, arguments); if (S && S.erhk) { delete S.erhk; } };
     window.addEventListener('beforeunload', function () { if (E.dirty && E.session) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} } });
@@ -1032,6 +1188,6 @@
       document.body.appendChild(cover); var iv = setInterval(function () { if (E.session && $e('erhkBar') && $e('erhkSt') && $e('erhkSt').textContent) { cover.remove(); clearInterval(iv); } else if (!E.session) { cover.remove(); clearInterval(iv); } }, 150);
     } else authScreen();
   }
-  E._test = { makePdfBlob: makePdfBlob, externalize: externalize, hydrate: hydrate, ensureFolders: ensureFolders, syncNow: syncNow };
+  E.version = APP_VERSION; E._test = { makePdfBlob: makePdfBlob, externalize: externalize, hydrate: hydrate, ensureFolders: ensureFolders, syncNow: syncNow };
   boot();
 })();
