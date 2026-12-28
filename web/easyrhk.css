@@ -1,0 +1,140 @@
+#erhkBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#0f172a;color:#e2e8f0;padding:6px 12px;font:12px Arial,sans-serif}
+#erhkBar b{color:#fde68a}
+#erhkBar button{background:#334155;color:#fff;border:0;border-radius:6px;padding:5px 9px;font-size:12px;cursor:pointer}
+#erhkBar button.pri{background:#ea580c}
+#erhkBar button:hover{filter:brightness(1.15)}
+#erhkBar .sp{flex:1}
+#erhkSt{font-size:11px;padding:2px 8px;border-radius:10px;background:#1e293b}
+#erhkSt.ok{background:#14532d}#erhkSt.warn{background:#7c2d12}#erhkSt.err{background:#7f1d1d}
+@media print{#erhkBar,#erhkAuth,.erhk-modal{display:none!important}}
+#erhkAuth,.erhk-modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:12px;font-family:Arial,sans-serif;overflow:auto}
+#erhkAuth{background:#e5e7eb;z-index:200}
+.erhk-modal{background:rgba(15,23,42,.55)}
+.erhk-card{background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:20px;width:min(440px,100%);max-height:94vh;overflow:auto;color:#111}
+.erhk-card.wide{width:min(760px,100%)}
+.erhk-card h2{margin:0 0 4px;font-size:18px}
+.erhk-card h3{margin:14px 0 6px;font-size:13px;color:#9a3412}
+.erhk-card p.s{margin:2px 0 12px;color:#64748b;font-size:12px;line-height:1.4}
+.erhk-card label{display:block;font-size:12px;font-weight:700;margin:9px 0 3px}
+.erhk-card input{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px}
+.erhk-card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.erhk-card button{border:0;border-radius:7px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer;background:#ea580c;color:#fff}
+.erhk-card button.g{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}
+.erhk-card button.d{background:#b91c1c}
+.erhk-card button:disabled{opacity:.5;cursor:wait}
+.erhk-tabs{display:flex;gap:4px;margin:10px 0 4px}
+.erhk-tabs button{flex:1;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}
+.erhk-tabs button.on{background:#ea580c;color:#fff;border-color:#ea580c}
+.erhk-msg{margin-top:10px;padding:8px 10px;border-radius:7px;font-size:12px;line-height:1.4;display:none}
+.erhk-msg.err{display:block;background:#fee2e2;color:#7f1d1d}
+.erhk-msg.ok{display:block;background:#dcfce7;color:#14532d}
+.erhk-list{border:1px solid #e2e8f0;border-radius:8px;margin-top:8px;max-height:48vh;overflow:auto}
+.erhk-item{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #f1f5f9;font-size:13px}
+.erhk-item:last-child{border:0}
+.erhk-item .t{flex:1;min-width:0}.erhk-item .t b{display:block;overflow:hidden;text-overflow:ellipsis}
+.erhk-item .t small{color:#64748b}
+.erhk-item button{padding:5px 9px;font-size:12px}
+.erhk-card table{width:100%;border-collapse:collapse;font-size:12px}
+.erhk-card td,.erhk-card th{padding:5px 6px;border-bottom:1px solid #f1f5f9;text-align:left}
+.erhk-x{float:right;background:none!important;color:#64748b!important;font-size:18px!important;padding:0 4px!important}
+
+/* --- Perbaikan galeri foto campuran potret/lanskap (cetak/PDF) ---
+   Aturan cetak v17 memaksa tinggi foto hingga ±260 mm sehingga foto potret meluber keluar kotak dan menimpa baris di bawahnya.
+   Di sini foto dikunci ke tinggi kotak yang dipilih pengguna dan diletakkan di tengah. */
+.gal .gb[style*="height"]{display:flex!important;align-items:center;justify-content:center;overflow:hidden;max-height:none!important}
+.gal .gb[style*="height"] img{max-height:100%!important;max-width:100%!important;width:auto;object-fit:contain}
+#erhkBar select{max-width:230px;font-size:12px;padding:3px 5px;border-radius:6px;border:0}
+.erhk-card .row input[type=text]{flex:1;min-width:180px}
+
+/* ===== Halaman masuk dua kolom (v0.4) ===== */
+#erhkAuth{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);padding:0;align-items:stretch;background:#f3f6fb;font-family:"Segoe UI",Roboto,Arial,sans-serif}
+#erhkAuth.erhk-cover{display:flex;align-items:center;justify-content:center;padding:12px}
+.erhk-hero{position:relative;overflow:hidden;color:#fff;padding:56px clamp(28px,5vw,72px);display:flex;flex-direction:column;justify-content:center;gap:30px;
+  background:radial-gradient(900px 520px at 0% 0%,rgba(59,130,246,.55),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(20,184,166,.45),transparent 60%),linear-gradient(145deg,#0a1b45 0%,#0b3b6e 55%,#0a6f8c 100%)}
+.erhk-hero:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1.6px);background-size:24px 24px;-webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 85%);mask-image:linear-gradient(180deg,#000 0%,transparent 85%)}
+.erhk-hero>*{position:relative}
+.erhk-c1,.erhk-c2{position:absolute!important;border-radius:50%;pointer-events:none}
+.erhk-c1{width:380px;height:380px;right:-140px;top:-120px;border:2px solid rgba(255,255,255,.12)}
+.erhk-c2{width:240px;height:240px;right:-60px;bottom:-90px;background:rgba(249,115,22,.22);filter:blur(2px)}
+.erhk-brand{display:flex;align-items:center;gap:14px}
+.erhk-brand b{display:block;font-size:30px;font-weight:800;letter-spacing:-.5px;line-height:1}
+.erhk-brand b span{color:#fb923c}
+.erhk-brand small{display:block;margin-top:5px;font-size:12.5px;color:#bcd3f5;letter-spacing:.3px}
+.erhk-hl h1{margin:0 0 12px;font-size:clamp(26px,3vw,38px);line-height:1.15;font-weight:800;letter-spacing:-.6px;max-width:520px}
+.erhk-hl p{margin:0;font-size:15px;line-height:1.6;color:#d4e4fa;max-width:480px}
+.erhk-ft{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;max-width:500px}
+.erhk-ft li{display:flex;gap:14px;align-items:flex-start;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:13px 15px;backdrop-filter:blur(4px)}
+.erhk-ft .ic{flex:none;width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:19px}
+.erhk-ft b{display:block;font-size:14px;margin-bottom:2px}
+.erhk-ft small{display:block;font-size:12.5px;line-height:1.45;color:#c5d9f4}
+.erhk-cr{font-size:11px;color:#9fbbe2}
+.erhk-formwrap{display:flex;align-items:center;justify-content:center;padding:28px 18px}
+.erhk-formwrap .erhk-card{width:min(430px,100%);padding:30px 28px;border-radius:18px;box-shadow:0 18px 50px rgba(15,35,80,.14),0 2px 6px rgba(15,35,80,.06)}
+.erhk-chead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.erhk-chead h2{font-size:21px;margin:0;letter-spacing:-.3px;color:#0f2a5c}
+.erhk-chead p.s{margin:2px 0 0}
+.erhk-formwrap .erhk-tabs{background:#eef2f8;border-radius:11px;padding:4px;gap:4px;margin:16px 0 6px}
+.erhk-formwrap .erhk-tabs button{border:0;background:transparent;color:#52627f;border-radius:8px;padding:8px 6px}
+.erhk-formwrap .erhk-tabs button.on{background:#fff;color:#c2410c;box-shadow:0 1px 4px rgba(15,35,80,.15)}
+.erhk-card input{border-radius:10px;border-color:#cdd6e5;transition:border-color .15s,box-shadow .15s}
+.erhk-card input:focus{outline:none;border-color:#0891b2;box-shadow:0 0 0 3px rgba(8,145,178,.18)}
+.erhk-card button:not(.g):not(.d){background:linear-gradient(180deg,#fb923c,#ea580c);box-shadow:0 2px 8px rgba(234,88,12,.32)}
+.erhk-formwrap .erhk-card .row button{padding:11px 18px;border-radius:10px}
+#erhkBar{align-items:center}
+@media (max-width:860px){
+  #erhkAuth{grid-template-columns:1fr;grid-auto-rows:max-content}
+  .erhk-hero{padding:22px 20px 26px;gap:12px}
+  .erhk-ft,.erhk-hl p,.erhk-c1,.erhk-c2,.erhk-cr{display:none}
+  .erhk-hl h1{font-size:21px;margin:0}
+  .erhk-brand b{font-size:24px}
+  .erhk-formwrap{padding:18px 14px 30px;align-items:flex-start}
+}
+.erhk-formwrap .erhk-card .erhk-tabs button{background:transparent;box-shadow:none;color:#52627f;border:0}
+.erhk-formwrap .erhk-card .erhk-tabs button.on{background:#fff;color:#c2410c;box-shadow:0 1px 4px rgba(15,35,80,.15)}
+
+/* Blok tanda tangan: selebar baris terpanjang, menempel ke kanan */
+.tin{width:fit-content;max-width:100%;margin-left:auto}
+.tin [data-p="ttd.pre"]:empty{min-height:1.25em}
+.tin [data-p="ttd.pre"]:empty:not(:focus):before{content:""}
+.hide-allctl [contenteditable]:empty:before{content:""}
+.hide-allctl .tin [data-p="ttd.pre"]:empty{min-height:0}
+@media print{.tin [data-p="ttd.pre"]:empty{min-height:0}}
+
+/* Beranda portal setelah masuk */
+#erhkChoose.portal{position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;overflow:auto;font-family:Arial,sans-serif;color:#fff;
+ background:radial-gradient(circle at 18% 22%,rgba(34,211,238,.28),transparent 42%),radial-gradient(circle at 85% 80%,rgba(251,146,60,.18),transparent 40%),linear-gradient(135deg,#12306f 0%,#1d4ea0 55%,#0b7ea3 100%)}
+#erhkChoose.portal::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;background-image:radial-gradient(rgba(255,255,255,.55) 1.4px,transparent 1.6px);background-size:16px 16px;-webkit-mask-image:radial-gradient(ellipse at 50% 55%,#000 0%,transparent 70%);mask-image:radial-gradient(ellipse at 50% 55%,#000 0%,transparent 70%)}
+@media print{#erhkChoose{display:none!important}}
+.portal .ptop{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px 26px;flex-wrap:wrap}
+.portal .hi{font-weight:700;font-size:15px;letter-spacing:.2px;color:rgba(255,255,255,.88)}
+.portal .pbtns{display:flex;gap:8px}
+.portal .pbtns button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.portal .pbtns button:hover{background:rgba(255,255,255,.26)}
+.portal .pmid{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 20px 30px}
+.portal .plogo{width:132px;height:132px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 34px rgba(0,0,0,.28);margin-bottom:14px}
+.portal h1{margin:0;font-size:22px;font-weight:700}
+.portal .pmid>p{margin:6px 0 28px;color:rgba(255,255,255,.8);font-size:14px}
+.portal .ptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,170px));gap:18px;justify-content:center;width:min(1100px,100%)}
+.portal .pt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;height:160px;background:#fff;border:0;border-radius:14px;cursor:pointer;color:#0e7490;box-shadow:0 6px 20px rgba(0,0,0,.2);transition:transform .15s,box-shadow .15s;font-family:inherit}
+.portal .pt:hover,.portal .pt:focus-visible{transform:translateY(-4px);box-shadow:0 14px 30px rgba(0,0,0,.32);outline:none}
+.portal .pt .ic{width:84px;height:84px;border-radius:18px;background:#e0f2fe;color:#12306f;display:flex;align-items:center;justify-content:center}
+.portal .pt:nth-child(2) .ic{background:#ffedd5;color:#c2410c}
+.portal .pt .lb{font-size:14px;font-weight:700;color:#0e7490;padding:0 6px}
+.portal .pt .tag{position:absolute;top:8px;right:8px;font-style:normal;font-size:10px;font-weight:700;background:#fff7ed;color:#c2410c;border:1px solid #fdba74;border-radius:20px;padding:2px 7px}
+.portal .pt.last{box-shadow:0 0 0 3px #fb923c,0 6px 20px rgba(0,0,0,.2)}
+.portal small{margin-top:34px;color:rgba(255,255,255,.65);font-size:12px}
+@media (max-width:640px){.portal .ptiles{grid-template-columns:1fr 1fr;gap:12px}.portal .pt{height:140px}.portal .pt .ic{width:68px;height:68px}.portal .plogo{width:104px;height:104px}.portal h1{font-size:18px}}
+#erhkBar .kindtag{background:#1d3f9e;color:#fff;border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700}
+
+/* v1.4: versi/tautan, peringatan privasi AI, pemberitahuan versi baru, uraian eKinerja */
+.erhk-foot{margin-top:14px;text-align:center;opacity:.8}
+.erhk-foot a{color:inherit;text-decoration:underline}
+.erhk-warn{background:#fff7e0;border:1px solid #f0d58a;border-radius:8px;padding:8px 10px;color:#6b4e00}
+.erhk-upd{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483000;background:#0b3d91;color:#fff;border-radius:10px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.3);font:600 14px/1.4 system-ui,sans-serif;max-width:92vw;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.erhk-upd button{background:#fff;color:#0b3d91;border:0;border-radius:6px;padding:5px 10px;font-weight:700;cursor:pointer}
+.erhk-upd button.x{background:transparent;color:#fff;font-size:18px;padding:0 4px}
+.erhk-ur{display:flex;flex-direction:column;gap:10px;margin-top:10px;max-height:55vh;overflow:auto}
+.erhk-ur .ur-i{border:1px solid #d8dee9;border-radius:10px;padding:10px 12px}
+.erhk-ur .ur-h{font-size:12.5px;opacity:.85;margin-bottom:4px}
+.erhk-ur .ur-t{font-size:14px;line-height:1.5;white-space:pre-wrap;margin-bottom:8px}
+@media print{.erhk-upd{display:none!important}}
